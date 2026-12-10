@@ -79,6 +79,12 @@ if __name__ == "__main__":
 		if not hasattr(handler, 'keep_on'):
 			raise Exception('hold is not supported on {}'.format(handler.NAME))
 		logger.info('Turning NFC on and keeping the reader alive...')
-		handler.keep_on()
+		try:
+			handler.keep_on()
+		except usb.core.USBError as e:
+			# The device goes away e.g. on resume from suspend; let the
+			# service manager start us again.
+			logger.error('Lost the USB device ({}), exiting'.format(e))
+			sys.exit(1)
 	else:
 		raise Exception('Unknown option: {}'.format(sys.argv[1]))
