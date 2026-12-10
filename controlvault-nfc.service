@@ -1,0 +1,35 @@
+# Keeps the ControlVault 3 contactless reader enabled (see README.md).
+# Install: copy the repository to /opt/controlvault2-nfc-enable, then
+#   sudo cp controlvault-nfc.service /etc/systemd/system/
+#   sudo systemctl enable --now controlvault-nfc.service
+
+[Unit]
+Description=Keep the Dell ControlVault contactless (NFC) reader enabled
+Documentation=https://github.com/jacekkow/controlvault2-nfc-enable
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/controlvault2-nfc-enable/nfc.py hold
+Restart=always
+RestartSec=5
+
+# The script only needs the USB device.
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

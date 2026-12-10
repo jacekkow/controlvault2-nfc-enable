@@ -26,14 +26,22 @@ class ControlVault3:
 		self.communicator = cvcomm.ControlVaultCommunicator(device)
 
 	def turn_on(self):
+		# Power the controller on before talking to it (no effect when it
+		# already is): a powered-down controller does not answer NCI commands.
+		# The previous off/on power cycle is not needed, and the cold start it
+		# forces delays the first card by about 9 s.
+		self.communicator.let_previous_card_go()
+		self.communicator.ctrl_transfer(0x41, 0, 1, 3)
 		self.communicator.ctrl_transfer(0x41, 1, 0, 3)
 		self.communicator.talk(self.turn_on_seq1)
 		self.communicator.ctrl_transfer(0x41, 1, 1, 3)
-		self.communicator.ctrl_transfer(0x41, 0, 0, 3)
-		self.communicator.ctrl_transfer(0x41, 0, 1, 3)
 		self.communicator.ctrl_transfer(0x41, 1, 0, 3)
 		self.communicator.talk(self.turn_on_seq2)
 		self.communicator.ctrl_transfer(0x41, 1, 1, 3)
+
+	def keep_on(self):
+		self.turn_on()
+		self.communicator.keep_reading(on_resume=self.turn_on)
 
 	def turn_off(self):
 		self.communicator.ctrl_transfer(0x41, 1, 0, 3)

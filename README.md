@@ -20,6 +20,26 @@ This project aims to enable Linux to read NFC cards the same way Windows does.
 
 To disable the reader replace `on` with `off`.
 
+### Keeping the reader alive (ControlVault 3)
+
+On ControlVault 3, `on` alone is not enough for everyday use: the card is seen
+for a few seconds, then dropped, and is not seen again until `on` is run again.
+While a card is in the field, the controller sends a small frame (`ff ff ff 00`)
+about every 2.4 s on the vendor-specific interface, and drops the card when
+nobody reads it.
+
+`./nfc.py hold` turns the reader on and keeps reading that interface until it
+is stopped. It also sets the reader up again after the system resumes from
+suspend. Run it as a service:
+
+1. Copy the repository to `/opt/controlvault2-nfc-enable`.
+1. `sudo cp controlvault-nfc.service /etc/systemd/system/`
+1. `sudo systemctl enable --now controlvault-nfc.service`
+
+While the service runs, do not use `on`, `off` or `reset`: stop the service first.
+
+`hold` is tested on `0a5c:5843` only (Dell Latitude 5440).
+
 ## Supported devices
 
 Currently only the following devices were tested and are known to work:
@@ -36,6 +56,7 @@ Firmware update (done during driver installation on Windows) may be required.
 
 * Dell Latitude 5310 2-in-1
 * Dell Latitude 5400
+* Dell Latitude 5440
 * Dell Latitude 5480
 * Dell Latitude 5491
 * Dell Latitude 7280

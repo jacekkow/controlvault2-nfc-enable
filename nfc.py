@@ -55,10 +55,11 @@ class UsbDeviceFinder:
 
 if __name__ == "__main__":
 	if len(sys.argv) < 2:
-		print('Usage: {} [on|off|reset]'.format(sys.argv[0]))
+		print('Usage: {} [on|off|reset|hold]'.format(sys.argv[0]))
 		sys.exit(2)
 
-	logging.basicConfig(level=logging.DEBUG)
+	# 'hold' runs for a long time (e.g. as a service): log state changes only.
+	logging.basicConfig(level=logging.INFO if sys.argv[1] == 'hold' else logging.DEBUG)
 	logger = logging.getLogger(__name__)
 
 	handler = UsbDeviceFinder.find()
@@ -74,5 +75,16 @@ if __name__ == "__main__":
 		logger.info('Resetting device...')
 		handler.reset()
 		logger.info('NFC device has been reset!')
+	elif sys.argv[1] == 'hold':
+		if not hasattr(handler, 'keep_on'):
+			raise Exception('hold is not supported on {}'.format(handler.NAME))
+		logger.info('Turning NFC on and keeping the reader alive...')
+		try:
+			handler.keep_on()
+		except usb.core.USBError as e:
+			# The device goes away e.g. on resume from suspend; let the
+			# service manager start us again.
+			logger.error('Lost the USB device ({}), exiting'.format(e))
+			sys.exit(1)
 	else:
 		raise Exception('Unknown option: {}'.format(sys.argv[1]))
